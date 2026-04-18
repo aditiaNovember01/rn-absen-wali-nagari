@@ -1,0 +1,354 @@
+import React from 'react';
+import {View, Text, StyleSheet, TouchableOpacity, ScrollView, Image} from 'react-native';
+import Modal from 'react-native-modal';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import {theme} from '../../theme';
+
+interface AttendanceDetailModalProps {
+  visible: boolean;
+  onClose: () => void;
+  data: {
+    date: string;
+    day_name: string;
+    status: 'present' | 'late' | 'field_duty' | 'leave' | 'absent';
+    check_in?: string;
+    check_out?: string;
+    working_hours?: string;
+    description?: string;
+    check_in_photo?: string;
+    check_out_photo?: string;
+  } | null;
+}
+
+const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
+  visible,
+  onClose,
+  data,
+}) => {
+  if (!data) return null;
+
+  const getStatusConfig = () => {
+    switch (data.status) {
+      case 'present':
+        return {
+          label: 'Hadir',
+          color: theme.colors.primary,
+          icon: 'check-circle',
+        };
+      case 'late':
+        return {
+          label: 'Terlambat',
+          color: theme.colors.tertiary,
+          icon: 'schedule',
+        };
+      case 'field_duty':
+        return {
+          label: 'Dinas Luar',
+          color: theme.colors.secondaryContainer,
+          icon: 'work',
+        };
+      case 'leave':
+        return {
+          label: 'Izin/Cuti',
+          color: theme.colors.primaryFixed,
+          icon: 'event-busy',
+        };
+      case 'absent':
+        return {
+          label: 'Tidak Hadir',
+          color: theme.colors.surfaceContainerHigh,
+          icon: 'cancel',
+        };
+    }
+  };
+
+  const statusConfig = getStatusConfig();
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const day = date.getDate();
+    const month = date.toLocaleDateString('id-ID', {month: 'long'});
+    const year = date.getFullYear();
+    return `${day} ${month} ${year}`;
+  };
+
+  return (
+    <Modal
+      isVisible={visible}
+      animationIn="slideInUp"
+      animationOut="slideOutDown"
+      backdropOpacity={0.5}
+      onBackdropPress={onClose}
+      useNativeDriver={true}
+      hideModalContentWhileAnimating={true}
+      style={styles.modal}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Detail Kehadiran</Text>
+          <TouchableOpacity 
+            onPress={onClose} 
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Tutup modal">
+            <MaterialIcons name="close" size={24} color={theme.colors.onSurface} />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}>
+          <View style={[styles.statusBadge, {backgroundColor: statusConfig.color}]}>
+            <MaterialIcons
+              name={statusConfig.icon}
+              size={20}
+              color={theme.colors.onPrimary}
+            />
+            <Text style={styles.statusText}>
+              {statusConfig.label}
+            </Text>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Informasi Tanggal</Text>
+            <View style={styles.infoRow}>
+              <MaterialIcons name="event" size={20} color={theme.colors.primary} />
+              <View style={styles.infoContent}>
+                <Text style={styles.infoLabel}>Tanggal</Text>
+                <Text style={styles.infoValue}>{formatDate(data.date)}</Text>
+              </View>
+            </View>
+            <View style={styles.infoRow}>
+              <MaterialIcons name="today" size={20} color={theme.colors.primary} />
+              <View style={styles.infoContent}>
+                <Text style={styles.infoLabel}>Hari</Text>
+                <Text style={styles.infoValue}>{data.day_name}</Text>
+              </View>
+            </View>
+          </View>
+
+          {(data.status === 'present' || data.status === 'late') && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Waktu Kehadiran</Text>
+              {data.check_in && (
+                <View style={styles.infoRow}>
+                  <MaterialIcons name="login" size={20} color={theme.colors.primary} />
+                  <View style={styles.infoContent}>
+                    <Text style={styles.infoLabel}>Jam Masuk</Text>
+                    <Text style={styles.infoValue}>{data.check_in}</Text>
+                  </View>
+                </View>
+              )}
+              {data.check_out && (
+                <View style={styles.infoRow}>
+                  <MaterialIcons name="logout" size={20} color={theme.colors.primary} />
+                  <View style={styles.infoContent}>
+                    <Text style={styles.infoLabel}>Jam Keluar</Text>
+                    <Text style={styles.infoValue}>{data.check_out}</Text>
+                  </View>
+                </View>
+              )}
+              {data.working_hours && (
+                <View style={styles.infoRow}>
+                  <MaterialIcons name="access-time" size={20} color={theme.colors.primary} />
+                  <View style={styles.infoContent}>
+                    <Text style={styles.infoLabel}>Total Jam Kerja</Text>
+                    <Text style={styles.infoValue}>{data.working_hours}</Text>
+                  </View>
+                </View>
+              )}
+            </View>
+          )}
+
+          {(data.status === 'field_duty' || data.status === 'leave') && data.description && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Keterangan</Text>
+              <View style={styles.descriptionBox}>
+                <Text style={styles.descriptionText}>{data.description}</Text>
+              </View>
+            </View>
+          )}
+
+          {data.status === 'absent' && (
+            <View style={styles.section}>
+              <View style={styles.absentBox}>
+                <MaterialIcons name="info" size={24} color={theme.colors.onSurfaceVariant} />
+                <Text style={styles.absentText}>
+                  Tidak ada catatan kehadiran pada tanggal ini
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {(data.check_in_photo || data.check_out_photo) && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Foto Kehadiran</Text>
+              <View style={styles.photoGrid}>
+                {data.check_in_photo && (
+                  <View style={styles.photoItem}>
+                    <Text style={styles.photoLabel}>Foto Masuk</Text>
+                    <Image source={{uri: data.check_in_photo}} style={styles.photo} />
+                  </View>
+                )}
+                {data.check_out_photo && (
+                  <View style={styles.photoItem}>
+                    <Text style={styles.photoLabel}>Foto Keluar</Text>
+                    <Image source={{uri: data.check_out_photo}} style={styles.photo} />
+                  </View>
+                )}
+              </View>
+            </View>
+          )}
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={onClose}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Tutup modal">
+            <Text style={styles.closeButtonText}>Tutup</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  modal: {
+    margin: 0,
+    justifyContent: 'flex-end',
+  },
+  container: {
+    backgroundColor: theme.colors.surface,
+    borderTopLeftRadius: theme.radius.xl,
+    borderTopRightRadius: theme.radius.xl,
+    maxHeight: '90%',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.outlineVariant,
+  },
+  headerTitle: {
+    ...theme.typography.titleLarge,
+    color: theme.colors.onSurface,
+    fontWeight: '700',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  content: {
+    padding: theme.spacing.lg,
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    borderRadius: theme.radius.lg,
+    marginBottom: theme.spacing.lg,
+  },
+  statusText: {
+    ...theme.typography.titleMedium,
+    color: theme.colors.onPrimary,
+    fontWeight: '700',
+  },
+  section: {
+    marginBottom: theme.spacing.lg,
+  },
+  sectionTitle: {
+    ...theme.typography.titleMedium,
+    color: theme.colors.onSurface,
+    fontWeight: '700',
+    marginBottom: theme.spacing.md,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+  },
+  infoContent: {
+    flex: 1,
+  },
+  infoLabel: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.onSurfaceVariant,
+    marginBottom: theme.spacing.xs,
+  },
+  infoValue: {
+    ...theme.typography.bodyLarge,
+    color: theme.colors.onSurface,
+    fontWeight: '500',
+  },
+  descriptionBox: {
+    backgroundColor: theme.colors.surfaceContainerHigh,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.md,
+  },
+  descriptionText: {
+    ...theme.typography.bodyMedium,
+    color: theme.colors.onSurface,
+    lineHeight: 22,
+  },
+  absentBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    backgroundColor: theme.colors.surfaceContainerHigh,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.md,
+  },
+  absentText: {
+    ...theme.typography.bodyMedium,
+    color: theme.colors.onSurfaceVariant,
+    flex: 1,
+  },
+  photoGrid: {
+    flexDirection: 'row',
+    gap: theme.spacing.md,
+  },
+  photoItem: {
+    flex: 1,
+  },
+  photoLabel: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.onSurfaceVariant,
+    marginBottom: theme.spacing.sm,
+  },
+  photo: {
+    width: '100%',
+    aspectRatio: 3 / 4,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surfaceContainerHigh,
+  },
+  footer: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.outlineVariant,
+  },
+  closeButton: {
+    backgroundColor: theme.colors.surfaceContainerHigh,
+    borderRadius: theme.radius.lg,
+    paddingVertical: theme.spacing.md,
+    alignItems: 'center',
+  },
+  closeButtonText: {
+    ...theme.typography.labelLarge,
+    color: theme.colors.onSurface,
+    fontWeight: '600',
+  },
+});
+
+export default AttendanceDetailModal;

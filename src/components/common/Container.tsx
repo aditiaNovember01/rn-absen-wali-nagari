@@ -1,0 +1,21 @@
+import React from 'react';
+import {View, StyleSheet, ViewStyle} from 'react-native';
+import {theme} from '../../theme';
+
+interface ContainerProps {
+  children: React.ReactNode;
+  style?: ViewStyle;
+}
+
+const Container: React.FC<ContainerProps> = ({children, style}) => {
+  return <View style={[styles.container, style]}>{children}</View>;
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+});
+
+export default Container;
