@@ -140,7 +140,11 @@ export const useLocation = (options: UseLocationOptions = {}): UseLocationReturn
     return () => {
       isMounted.current = false;
       isRefreshing.current = false;
-      // Copy ref to local variable for cleanup
+      
+      // Cancel all pending location requests
+      locationService.cancelAllRequests();
+      
+      // Clear debounce timeout
       const timeout = debounceTimeout.current;
       if (timeout) {
         clearTimeout(timeout);

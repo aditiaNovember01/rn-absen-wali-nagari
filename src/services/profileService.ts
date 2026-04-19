@@ -1,6 +1,7 @@
 import {API_CONFIG} from './api.config';
 import authService from './authService';
 
+// Interface for updating profile - NIP is required but read-only in UI
 interface UpdateProfileData {
   name: string;
   email: string;

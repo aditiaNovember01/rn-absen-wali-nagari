@@ -143,10 +143,10 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({navigation}) => {
   };
 
   const handleSave = async () => {
-    if (!formData.name.trim() || !formData.email.trim() || !formData.nip.trim()) {
+    if (!formData.name.trim() || !formData.email.trim()) {
       showAlert({
         title: 'Perhatian',
-        message: 'Nama, email, dan NIP wajib diisi',
+        message: 'Nama dan email wajib diisi',
         type: 'alert',
       });
       return;
@@ -157,9 +157,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({navigation}) => {
       const response = await profileService.updateProfile({
         name: formData.name.trim(),
         email: formData.email.trim(),
-        nip: formData.nip.trim(),
-        position: formData.position.trim(),
-        department: formData.department.trim(),
+        nip: formData.nip, // Send existing NIP (read-only)
       });
 
       if (response.success) {
@@ -266,6 +264,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({navigation}) => {
             onChangeText={(value) => handleInputChange('nip', value)}
             placeholder="Masukkan NIP"
             returnKeyType="next"
+            editable={false}
           />
 
           <TextInput
@@ -274,6 +273,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({navigation}) => {
             onChangeText={(value) => handleInputChange('position', value)}
             placeholder="Masukkan jabatan (opsional)"
             returnKeyType="next"
+            editable={false}
           />
 
           <TextInput
@@ -283,6 +283,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({navigation}) => {
             placeholder="Masukkan bagian (opsional)"
             returnKeyType="done"
             onSubmitEditing={handleSave}
+            editable={false}
           />
         </View>
 

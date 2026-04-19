@@ -31,6 +31,7 @@ interface OfficeLocationResponse {
 class LocationService {
   private initialized = false;
   private officeLocation: OfficeLocation | null = null;
+  private abortControllers: Map<string, AbortController> = new Map();
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -48,6 +49,21 @@ class LocationService {
     }
 
     this.initialized = true;
+  }
+
+  private createAbortController(key: string): AbortController {
+    const existing = this.abortControllers.get(key);
+    if (existing) {
+      existing.abort();
+    }
+    
+    const controller = new AbortController();
+    this.abortControllers.set(key, controller);
+    return controller;
+  }
+
+  private clearAbortController(key: string): void {
+    this.abortControllers.delete(key);
   }
 
   async getOfficeLocation(): Promise<OfficeLocationResponse> {
@@ -165,27 +181,61 @@ class LocationService {
     const maxRetries = 3;
     const timeouts = [15000, 25000, 30000];
     const maxAges = [10000, 30000, 60000];
+    const requestKey = `getCurrentLocation_${Date.now()}_${Math.random()}`;
 
     return new Promise(resolve => {
+      const controller = this.createAbortController(requestKey);
       const currentTimeout = timeouts[retryCount] || timeouts[timeouts.length - 1];
       const currentMaxAge = maxAges[retryCount] || maxAges[maxAges.length - 1];
 
+      const timeoutId = setTimeout(() => {
+        controller.abort();
+        this.clearAbortController(requestKey);
+        resolve({
+          success: false,
+          error: 'Waktu permintaan lokasi habis. Pindah ke area terbuka dan coba lagi.',
+        });
+      }, currentTimeout + 1000);
+
+      if (controller.signal.aborted) {
+        clearTimeout(timeoutId);
+        this.clearAbortController(requestKey);
+        resolve({
+          success: false,
+          error: 'Permintaan lokasi dibatalkan',
+        });
+        return;
+      }
+
       Geolocation.getCurrentPosition(
         position => {
-          resolve({
-            success: true,
-            coords: {
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-              accuracy: position.coords.accuracy,
-            },
-          });
+          clearTimeout(timeoutId);
+          this.clearAbortController(requestKey);
+          
+          if (!controller.signal.aborted) {
+            resolve({
+              success: true,
+              coords: {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracy: position.coords.accuracy,
+              },
+            });
+          }
         },
         async error => {
+          clearTimeout(timeoutId);
+          
+          if (controller.signal.aborted) {
+            this.clearAbortController(requestKey);
+            return;
+          }
+
           let errorMessage = 'Gagal mendapatkan lokasi Anda';
           
           if (error.code === 1) {
             errorMessage = 'Izin lokasi ditolak. Silakan restart aplikasi dan berikan izin lokasi di pengaturan.';
+            this.clearAbortController(requestKey);
             resolve({
               success: false,
               error: errorMessage,
@@ -198,11 +248,22 @@ class LocationService {
           }
 
           if (retryCount < maxRetries && (error.code === 2 || error.code === 3)) {
-            setTimeout(async () => {
-              const retryResult = await this.getCurrentLocationWithRetry(retryCount + 1);
-              resolve(retryResult);
-            }, 1000 * (retryCount + 1));
+            const retryDelay = 1000 * (retryCount + 1);
+            const retryTimeoutId = setTimeout(async () => {
+              if (!controller.signal.aborted) {
+                const retryResult = await this.getCurrentLocationWithRetry(retryCount + 1);
+                this.clearAbortController(requestKey);
+                resolve(retryResult);
+              } else {
+                this.clearAbortController(requestKey);
+              }
+            }, retryDelay);
+
+            controller.signal.addEventListener('abort', () => {
+              clearTimeout(retryTimeoutId);
+            });
           } else {
+            this.clearAbortController(requestKey);
             resolve({
               success: false,
               error: errorMessage,
@@ -231,19 +292,53 @@ class LocationService {
         };
       }
 
+      const requestKey = `getCurrentLocationFallback_${Date.now()}_${Math.random()}`;
       return new Promise(resolve => {
+        const controller = this.createAbortController(requestKey);
+
+        const timeoutId = setTimeout(() => {
+          controller.abort();
+          this.clearAbortController(requestKey);
+          resolve({
+            success: false,
+            error: 'Tidak dapat mendapatkan lokasi. Coba lagi nanti.',
+          });
+        }, 11000);
+
+        if (controller.signal.aborted) {
+          clearTimeout(timeoutId);
+          this.clearAbortController(requestKey);
+          resolve({
+            success: false,
+            error: 'Permintaan lokasi dibatalkan',
+          });
+          return;
+        }
+
         Geolocation.getCurrentPosition(
           position => {
-            resolve({
-              success: true,
-              coords: {
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-                accuracy: position.coords.accuracy,
-              },
-            });
+            clearTimeout(timeoutId);
+            this.clearAbortController(requestKey);
+            
+            if (!controller.signal.aborted) {
+              resolve({
+                success: true,
+                coords: {
+                  latitude: position.coords.latitude,
+                  longitude: position.coords.longitude,
+                  accuracy: position.coords.accuracy,
+                },
+              });
+            }
           },
           error => {
+            clearTimeout(timeoutId);
+            this.clearAbortController(requestKey);
+            
+            if (controller.signal.aborted) {
+              return;
+            }
+
             let errorMessage = 'Gagal mendapatkan lokasi dengan akurasi rendah';
             
             if (error.code === 1) {
@@ -337,6 +432,13 @@ class LocationService {
 
   clearOfficeLocationCache(): void {
     this.officeLocation = null;
+  }
+
+  cancelAllRequests(): void {
+    this.abortControllers.forEach(controller => {
+      controller.abort();
+    });
+    this.abortControllers.clear();
   }
 }
 
