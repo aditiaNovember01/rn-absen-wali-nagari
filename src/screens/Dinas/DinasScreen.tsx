@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {View, Text, StyleSheet, ScrollView, RefreshControl} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {pick, types} from '@react-native-documents/picker';
 import {
@@ -22,7 +23,7 @@ import {fieldDutyService} from '../../services';
 import {useAlert} from '../../hooks/useAlert';
 import {useScreenTransition} from '../../hooks/useScreenTransition';
 
-const DinasScreen: React.FC = () => {
+const DinasScreen: React.FC<{navigation?: any}> = ({navigation}) => {
   const {alertConfig, visible, showAlert, handleConfirm, handleCancel} = useAlert();
   const isTransitioning = useScreenTransition();
   const [profile, setProfile] = useState<any>(null);
@@ -49,6 +50,12 @@ const DinasScreen: React.FC = () => {
   useEffect(() => {
     loadData();
   }, []);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadData();
+    }, [])
+  );
 
   const loadData = async () => {
     try {
@@ -203,6 +210,7 @@ const DinasScreen: React.FC = () => {
   };
 
   const handleNotification = () => {
+    navigation?.navigate('Notification');
   };
 
   const handleDutyPress = (dutyId: string) => {

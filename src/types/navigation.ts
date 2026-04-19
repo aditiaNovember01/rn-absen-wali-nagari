@@ -6,6 +6,7 @@ export type RootStackParamList = {
   };
   EditProfile: undefined;
   ChangePassword: undefined;
+  Notification: undefined;
 };
 
 export type MainTabParamList = {

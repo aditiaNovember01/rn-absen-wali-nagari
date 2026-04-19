@@ -1,7 +1,8 @@
 import React from 'react';
-import {View, Text, StyleSheet, TouchableOpacity, Image} from 'react-native';
+import {View, Text, StyleSheet, Image} from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {theme} from '../../theme';
+import NotificationButton from './NotificationButton';
 
 interface ProfileHeaderProps {
   name: string;
@@ -38,19 +39,13 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           {position && <Text style={styles.position}>{position}</Text>}
         </View>
       </View>
-      <TouchableOpacity
-        onPress={onNotificationPress}
-        style={styles.notificationButton}
-        disabled={!onNotificationPress}
-        accessibilityRole="button"
-        accessibilityState={{disabled: !onNotificationPress}}
-        accessibilityLabel="Buka notifikasi">
-        <MaterialIcons
-          name="notifications"
-          size={24}
-          color={theme.colors.primary}
+      {onNotificationPress && (
+        <NotificationButton 
+          onPress={onNotificationPress}
+          size="medium"
+          variant="default"
         />
-      </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -98,9 +93,6 @@ const styles = StyleSheet.create({
     ...theme.typography.bodySmall,
     color: theme.colors.onSurfaceVariant,
     marginTop: 2,
-  },
-  notificationButton: {
-    padding: theme.spacing.sm,
   },
 });
 

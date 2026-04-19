@@ -5,6 +5,7 @@ import {RootStackParamList} from '../types';
 import MainTabNavigator from './MainTabNavigator';
 import {CameraScreen} from '../screens/Absen';
 import {EditProfileScreen, ChangePasswordScreen} from '../screens/Profile';
+import {NotificationScreen} from '../screens/Notification';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -38,6 +39,14 @@ const RootNavigator: React.FC<RootNavigatorProps> = ({onLogout}) => {
         <Stack.Screen 
           name="ChangePassword" 
           component={ChangePasswordScreen}
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_right',
+          }}
+        />
+        <Stack.Screen 
+          name="Notification" 
+          component={NotificationScreen}
           options={{
             presentation: 'modal',
             animation: 'slide_from_right',

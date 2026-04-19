@@ -8,4 +8,5 @@ export {default as cameraService} from './cameraService';
 export {default as attendanceService} from './attendanceService';
 export {default as permissionService} from './permissionService';
 export {default as notificationService} from './notificationService';
+export {default as notificationApiService} from './notificationApiService';
 export {default as profileService} from './profileService';

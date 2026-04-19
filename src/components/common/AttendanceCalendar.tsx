@@ -8,18 +8,21 @@ interface AttendanceCalendarProps {
   markedDates: {[key: string]: any};
   onDayPress?: (day: any) => void;
   currentMonth?: string;
+  onMonthChange?: (month: any) => void;
 }
 
 const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({
   markedDates,
   onDayPress,
   currentMonth,
+  onMonthChange,
 }) => {
   return (
     <Calendar
       current={currentMonth}
       markedDates={markedDates}
       onDayPress={onDayPress}
+      onMonthChange={onMonthChange}
       renderArrow={(direction) => (
         <MaterialIcons
           name={direction === 'left' ? 'chevron-left' : 'chevron-right'}

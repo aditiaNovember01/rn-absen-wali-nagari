@@ -1,8 +1,10 @@
-import React from 'react';
-import {View, Text, StyleSheet, TouchableOpacity, ScrollView, Image} from 'react-native';
+import React, {useState} from 'react';
+import {View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, Dimensions} from 'react-native';
 import Modal from 'react-native-modal';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {theme} from '../../theme';
+
+const {width: screenWidth} = Dimensions.get('window');
 
 interface AttendanceDetailModalProps {
   visible: boolean;
@@ -42,11 +44,25 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
   onClose,
   data,
 }) => {
+  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [photoModalVisible, setPhotoModalVisible] = useState(false);
+
   if (!data) return null;
+
+  const handlePhotoPress = (photoUri: string) => {
+    setSelectedPhoto(photoUri);
+    setPhotoModalVisible(true);
+  };
+
+  const closePhotoModal = () => {
+    setPhotoModalVisible(false);
+    setSelectedPhoto(null);
+  };
 
   // Handle loading state
   if (data.loading) {
     return (
+      <>
       <Modal
         isVisible={visible}
         animationIn="slideInUp"
@@ -69,12 +85,14 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
           </View>
         </View>
       </Modal>
+      </>
     );
   }
 
   // Handle error state
   if (data.error) {
     return (
+      <>
       <Modal
         isVisible={visible}
         animationIn="slideInUp"
@@ -100,6 +118,7 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
           </View>
         </View>
       </Modal>
+      </>
     );
   }
 
@@ -155,6 +174,7 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
   };
 
   return (
+    <>
     <Modal
       isVisible={visible}
       animationIn="slideInUp"
@@ -287,21 +307,39 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
                 {data.check_in_photo && (
                   <View style={styles.photoItem}>
                     <Text style={styles.photoLabel}>Foto Masuk</Text>
-                    <Image 
-                      source={{uri: data.check_in_photo}} 
-                      style={styles.photo}
-                      resizeMode="cover"
-                    />
+                    <TouchableOpacity 
+                      onPress={() => handlePhotoPress(data.check_in_photo!)}
+                      activeOpacity={0.8}
+                      style={styles.photoContainer}>
+                      <Image 
+                        source={{uri: data.check_in_photo}} 
+                        style={styles.photo}
+                        resizeMode="contain"
+                      />
+                      <View style={styles.photoOverlay}>
+                        <MaterialIcons name="zoom-in" size={20} color="#FFFFFF" />
+                        <Text style={styles.photoOverlayText}>Tap untuk perbesar</Text>
+                      </View>
+                    </TouchableOpacity>
                   </View>
                 )}
                 {data.check_out_photo && (
                   <View style={styles.photoItem}>
                     <Text style={styles.photoLabel}>Foto Keluar</Text>
-                    <Image 
-                      source={{uri: data.check_out_photo}} 
-                      style={styles.photo}
-                      resizeMode="cover"
-                    />
+                    <TouchableOpacity 
+                      onPress={() => handlePhotoPress(data.check_out_photo!)}
+                      activeOpacity={0.8}
+                      style={styles.photoContainer}>
+                      <Image 
+                        source={{uri: data.check_out_photo}} 
+                        style={styles.photo}
+                        resizeMode="contain"
+                      />
+                      <View style={styles.photoOverlay}>
+                        <MaterialIcons name="zoom-in" size={20} color="#FFFFFF" />
+                        <Text style={styles.photoOverlayText}>Tap untuk perbesar</Text>
+                      </View>
+                    </TouchableOpacity>
                   </View>
                 )}
               </View>
@@ -330,6 +368,34 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
         </View>
       </View>
     </Modal>
+
+    {/* Photo Modal */}
+    <Modal
+      isVisible={photoModalVisible}
+      animationIn="fadeIn"
+      animationOut="fadeOut"
+      backdropOpacity={0.9}
+      onBackdropPress={closePhotoModal}
+      useNativeDriver={true}
+      hideModalContentWhileAnimating={true}
+      style={styles.photoModal}>
+      <View style={styles.photoModalContainer}>
+        <TouchableOpacity 
+          style={styles.photoModalClose}
+          onPress={closePhotoModal}
+          activeOpacity={0.7}>
+          <MaterialIcons name="close" size={28} color="#FFFFFF" />
+        </TouchableOpacity>
+        {selectedPhoto && (
+          <Image 
+            source={{uri: selectedPhoto}} 
+            style={styles.fullPhoto}
+            resizeMode="contain"
+          />
+        )}
+      </View>
+    </Modal>
+    </>
   );
 };
 
@@ -437,9 +503,17 @@ const styles = StyleSheet.create({
   photoGrid: {
     flexDirection: 'row',
     gap: theme.spacing.md,
+    flexWrap: 'wrap',
   },
   photoItem: {
     flex: 1,
+    minWidth: 150,
+  },
+  photoContainer: {
+    position: 'relative',
+    borderRadius: theme.radius.md,
+    overflow: 'hidden',
+    backgroundColor: theme.colors.surfaceContainerHigh,
   },
   photoLabel: {
     ...theme.typography.bodySmall,
@@ -448,9 +522,55 @@ const styles = StyleSheet.create({
   },
   photo: {
     width: '100%',
-    aspectRatio: 3 / 4,
-    borderRadius: theme.radius.md,
+    height: 200,
     backgroundColor: theme.colors.surfaceContainerHigh,
+  },
+  photoOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.xs,
+  },
+  photoOverlayText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  photoModal: {
+    margin: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  photoModalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    height: '100%',
+  },
+  photoModalClose: {
+    position: 'absolute',
+    top: 50,
+    right: 20,
+    zIndex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    borderRadius: 25,
+    width: 50,
+    height: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  fullPhoto: {
+    width: screenWidth,
+    height: '80%',
+    maxHeight: screenWidth * 1.5,
   },
   footer: {
     paddingHorizontal: theme.spacing.lg,

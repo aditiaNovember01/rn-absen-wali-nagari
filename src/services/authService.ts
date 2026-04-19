@@ -75,6 +75,10 @@ const authService = {
       }
     } catch {
     } finally {
+      // Clear FCM token
+      const notificationService = require('./notificationService').default;
+      await notificationService.deleteToken();
+      
       await this.clearAuth();
     }
   },

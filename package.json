@@ -25,6 +25,7 @@
     "react-native": "0.85.1",
     "react-native-calendars": "^1.1314.0",
     "react-native-gesture-handler": "^2.22.1",
+    "react-native-image-marker": "^1.2.11",
     "react-native-modal": "^14.0.0-rc.1",
     "react-native-safe-area-context": "^5.7.0",
     "react-native-screens": "^4.6.0",

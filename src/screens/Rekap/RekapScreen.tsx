@@ -1,5 +1,6 @@
 import React, {useEffect, useState, useCallback} from 'react';
 import {View, Text, StyleSheet, ScrollView, RefreshControl} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {
   Container,
@@ -14,13 +15,13 @@ import {authService, attendanceService} from '../../services';
 import {useAlert} from '../../hooks/useAlert';
 import {useScreenTransition} from '../../hooks/useScreenTransition';
 
-const RekapScreen: React.FC = () => {
+const RekapScreen: React.FC<{navigation?: any}> = ({navigation}) => {
   const {alertConfig, visible, showAlert, handleConfirm, handleCancel} = useAlert();
   const isTransitioning = useScreenTransition();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedMonth] = useState(() => {
+  const [selectedMonth, setSelectedMonth] = useState(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
@@ -64,6 +65,12 @@ const RekapScreen: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -178,6 +185,13 @@ const RekapScreen: React.FC = () => {
   };
 
   const handleNotification = () => {
+    navigation?.navigate('Notification');
+  };
+
+  const handleMonthChange = (month: any) => {
+    // month format dari calendar: {year: 2024, month: 10}
+    const monthString = `${month.year}-${String(month.month).padStart(2, '0')}`;
+    setSelectedMonth(monthString);
   };
 
   return (
@@ -267,6 +281,7 @@ const RekapScreen: React.FC = () => {
             markedDates={getMarkedDates()}
             currentMonth={selectedMonth}
             onDayPress={handleDayPress}
+            onMonthChange={handleMonthChange}
           />
           <View style={styles.calendarFooter}>
             <MaterialIcons name="info-outline" size={16} color={theme.colors.onSurfaceVariant} />

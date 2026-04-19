@@ -14,7 +14,7 @@ import {theme} from '../../theme';
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
   loading?: boolean;
   style?: ViewStyle;
@@ -34,14 +34,14 @@ const Button: React.FC<ButtonProps> = ({
 }) => {
   const buttonStyle = [
     styles.button,
-    variant === 'primary' ? styles.primaryButton : styles.secondaryButton,
+    variant === 'primary' ? styles.primaryButton : variant === 'danger' ? styles.dangerButton : styles.secondaryButton,
     disabled && styles.disabledButton,
     style,
   ];
 
   const textStyleCombined = [
     styles.text,
-    variant === 'primary' ? styles.primaryText : styles.secondaryText,
+    variant === 'primary' || variant === 'danger' ? styles.primaryText : styles.secondaryText,
     textStyle,
   ];
 
@@ -62,7 +62,7 @@ const Button: React.FC<ButtonProps> = ({
             <MaterialIcons
               name={icon}
               size={20}
-              color={variant === 'primary' ? theme.colors.onPrimary : theme.colors.onSecondary}
+              color={variant === 'primary' || variant === 'danger' ? theme.colors.onPrimary : theme.colors.onSecondary}
               style={styles.icon}
             />
           )}
@@ -86,6 +86,9 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     backgroundColor: theme.colors.secondaryContainer,
+  },
+  dangerButton: {
+    backgroundColor: theme.colors.error,
   },
   disabledButton: {
     opacity: 0.5,

@@ -169,7 +169,7 @@ const ChangePasswordScreen: React.FC<ChangePasswordScreenProps> = ({navigation})
         {/* Info Section */}
         <View style={styles.infoSection}>
           <View style={styles.infoCard}>
-            <MaterialIcons name="security" size={24} color={theme.colors.primary} />
+            <MaterialIcons name="security" size={24} color="#FFFFFF" />
             <View style={styles.infoContent}>
               <Text style={styles.infoTitle}>Keamanan Password</Text>
               <Text style={styles.infoText}>
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   },
   infoCard: {
     flexDirection: 'row',
-    backgroundColor: theme.colors.primaryContainer,
+    backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.md,
     padding: theme.spacing.md,
     gap: theme.spacing.md,
@@ -356,13 +356,13 @@ const styles = StyleSheet.create({
   },
   infoTitle: {
     ...theme.typography.titleSmall,
-    color: theme.colors.onPrimaryContainer,
+    color: theme.colors.onPrimary,
     fontWeight: '600',
     marginBottom: theme.spacing.xs,
   },
   infoText: {
     ...theme.typography.bodySmall,
-    color: theme.colors.onPrimaryContainer,
+    color: theme.colors.onPrimary,
     lineHeight: 20,
   },
   formSection: {

@@ -20,6 +20,18 @@ const ProfilScreenWrapper: React.FC<{onLogout: () => void; navigation: any}> = (
   navigation,
 }) => <ProfilScreen onLogout={onLogout} navigation={navigation} />;
 
+const DinasScreenWrapper: React.FC<{navigation: any}> = ({navigation}) => (
+  <DinasScreen navigation={navigation} />
+);
+
+const RekapScreenWrapper: React.FC<{navigation: any}> = ({navigation}) => (
+  <RekapScreen navigation={navigation} />
+);
+
+const IzinScreenWrapper: React.FC<{navigation: any}> = ({navigation}) => (
+  <IzinScreen navigation={navigation} />
+);
+
 const MainTabNavigator: React.FC<MainTabNavigatorProps> = ({onLogout}) => {
   // Create a memoized version of ProfilScreen with onLogout prop
   const ProfilScreenWithLogout = React.useCallback(
@@ -27,6 +39,21 @@ const MainTabNavigator: React.FC<MainTabNavigatorProps> = ({onLogout}) => {
       <ProfilScreenWrapper onLogout={onLogout} navigation={props.navigation} />
     ),
     [onLogout]
+  );
+
+  const DinasScreenWithNavigation = React.useCallback(
+    (props: any) => <DinasScreenWrapper navigation={props.navigation} />,
+    []
+  );
+
+  const RekapScreenWithNavigation = React.useCallback(
+    (props: any) => <RekapScreenWrapper navigation={props.navigation} />,
+    []
+  );
+
+  const IzinScreenWithNavigation = React.useCallback(
+    (props: any) => <IzinScreenWrapper navigation={props.navigation} />,
+    []
   );
 
   const renderTabBar = React.useCallback(
@@ -41,9 +68,9 @@ const MainTabNavigator: React.FC<MainTabNavigatorProps> = ({onLogout}) => {
         headerShown: false,
       }}>
       <Tab.Screen name="Absen" component={AbsenScreen} />
-      <Tab.Screen name="Dinas" component={DinasScreen} />
-      <Tab.Screen name="Rekap" component={RekapScreen} />
-      <Tab.Screen name="Izin" component={IzinScreen} />
+      <Tab.Screen name="Dinas" children={DinasScreenWithNavigation} />
+      <Tab.Screen name="Rekap" children={RekapScreenWithNavigation} />
+      <Tab.Screen name="Izin" children={IzinScreenWithNavigation} />
       <Tab.Screen name="Profil" children={ProfilScreenWithLogout} />
     </Tab.Navigator>
   );

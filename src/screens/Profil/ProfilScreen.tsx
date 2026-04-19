@@ -3,12 +3,15 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
-  RefreshControl,
+  TouchableOpacity,
   Image,
+  StatusBar,
+  Animated,
 } from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {useFocusEffect} from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import {Container, Card, Button, CustomAlert, LoadingOverlay, DeveloperFooter} from '../../components/common';
+import {CustomAlert, LoadingOverlay, DeveloperFooter, NotificationButton} from '../../components/common';
 import {theme} from '../../theme';
 import authService from '../../services/authService';
 import {useAlert} from '../../hooks/useAlert';
@@ -24,20 +27,36 @@ const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout, navigation}) => {
   const isTransitioning = useScreenTransition();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+
+  // Animations
+  const fadeAnim = React.useRef(new Animated.Value(0)).current;
+  const scaleAnim = React.useRef(new Animated.Value(0.9)).current;
 
   useEffect(() => {
     loadProfile();
-  }, []);
+
+    // Entrance animations
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        tension: 50,
+        friction: 7,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [fadeAnim, scaleAnim]);
 
   // Reload profile when screen is focused
-  React.useEffect(() => {
-    const unsubscribe = navigation?.addListener('focus', () => {
+  useFocusEffect(
+    React.useCallback(() => {
       loadProfile();
-    });
-
-    return unsubscribe;
-  }, [navigation]);
+    }, [])
+  );
 
   const loadProfile = async () => {
     try {
@@ -49,24 +68,6 @@ const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout, navigation}) => {
       // Error handled silently
     } finally {
       setLoading(false);
-    }
-  };
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    try {
-      const user = await authService.getUser();
-      if (user) {
-        setProfile(user);
-      }
-    } catch {
-      showAlert({
-        title: 'Error',
-        message: 'Gagal memuat data profil',
-        type: 'error',
-      });
-    } finally {
-      setRefreshing(false);
     }
   };
 
@@ -110,138 +111,104 @@ const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout, navigation}) => {
   };
 
   return (
-    <Container>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.surface} />
       <LoadingOverlay visible={isTransitioning || loading} />
-      
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={[theme.colors.primary]}
-            tintColor={theme.colors.primary}
-          />
-        }>
-        
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Profil</Text>
-        </View>
-        
-        {/* Profile Card */}
-        <Card style={styles.profileCard}>
-          <View style={styles.avatarContainer}>
-            {profile?.avatar ? (
-              <Image
-                source={{uri: profile.avatar}}
-                style={styles.avatarImage}
-              />
-            ) : (
-              <View style={styles.avatarPlaceholder}>
-                <Text style={styles.avatarText}>
-                  {profile?.name ? getInitials(profile.name) : 'A'}
-                </Text>
-              </View>
-            )}
-          </View>
-          
-          <Text style={styles.profileName}>{profile?.name || 'User'}</Text>
-          <Text style={styles.profilePosition}>{profile?.position || 'Pegawai'}</Text>
-          
-          <View style={styles.profileBadge}>
-            <MaterialIcons name="verified" size={16} color={theme.colors.primary} />
-            <Text style={styles.badgeText}>Terverifikasi</Text>
-          </View>
-        </Card>
 
-        {/* Profile Details */}
-        <Card style={styles.detailsCard}>
-          <Text style={styles.cardTitle}>Informasi Pribadi</Text>
-          
-          <View style={styles.detailItem}>
-            <View style={styles.detailIcon}>
-              <MaterialIcons name="person" size={20} color="#FFFFFF" />
-            </View>
-            <View style={styles.detailContent}>
-              <Text style={styles.detailLabel}>Nama Lengkap</Text>
-              <Text style={styles.detailValue}>{profile?.name || '-'}</Text>
-            </View>
-          </View>
+      {/* Header */}
+      <Animated.View style={[styles.header, {opacity: fadeAnim}]}>
+        <Text style={styles.title}>Profil</Text>
+        <NotificationButton 
+          onPress={() => navigation?.navigate('Notification')}
+          size="medium"
+          variant="default"
+        />
+      </Animated.View>
 
-          <View style={styles.detailItem}>
-            <View style={styles.detailIcon}>
-              <MaterialIcons name="email" size={20} color="#FFFFFF" />
+      {/* Profile Card */}
+      <Animated.View style={[styles.profileCard, {opacity: fadeAnim, transform: [{scale: scaleAnim}]}]}>
+        <View style={styles.avatarContainer}>
+          {profile?.avatar ? (
+            <Image
+              source={{uri: profile.avatar}}
+              style={styles.avatarImage}
+            />
+          ) : (
+            <View style={styles.avatarPlaceholder}>
+              <Text style={styles.avatarText}>
+                {profile?.name ? getInitials(profile.name) : 'A'}
+              </Text>
             </View>
-            <View style={styles.detailContent}>
-              <Text style={styles.detailLabel}>Email</Text>
-              <Text style={styles.detailValue}>{profile?.email || '-'}</Text>
-            </View>
+          )}
+          <View style={styles.verifiedBadge}>
+            <MaterialIcons name="verified" size={20} color={theme.colors.primary} />
           </View>
-
-          <View style={styles.detailItem}>
-            <View style={styles.detailIcon}>
-              <MaterialIcons name="badge" size={20} color="#FFFFFF" />
-            </View>
-            <View style={styles.detailContent}>
-              <Text style={styles.detailLabel}>NIP</Text>
-              <Text style={styles.detailValue}>{profile?.nip || '-'}</Text>
-            </View>
-          </View>
-
-          <View style={styles.detailItem}>
-            <View style={styles.detailIcon}>
-              <MaterialIcons name="work" size={20} color="#FFFFFF" />
-            </View>
-            <View style={styles.detailContent}>
-              <Text style={styles.detailLabel}>Jabatan</Text>
-              <Text style={styles.detailValue}>{profile?.position || '-'}</Text>
-            </View>
-          </View>
-
-          <View style={styles.detailItem}>
-            <View style={styles.detailIcon}>
-              <MaterialIcons name="business" size={20} color="#FFFFFF" />
-            </View>
-            <View style={styles.detailContent}>
-              <Text style={styles.detailLabel}>Bagian</Text>
-              <Text style={styles.detailValue}>{profile?.department || '-'}</Text>
-            </View>
-          </View>
-        </Card>
-
-        {/* Action Buttons */}
-        <View style={styles.actionButtons}>
-          <Button
-            title="Edit Profil"
-            onPress={handleEditProfile}
-            variant="primary"
-            style={styles.actionButton}
-            icon="edit"
-          />
-          
-          <Button
-            title="Ubah Password"
-            onPress={handleChangePassword}
-            variant="secondary"
-            style={styles.actionButton}
-            icon="lock"
-          />
-          
-          <Button
-            title="Logout"
-            onPress={handleLogout}
-            variant="secondary"
-            style={styles.logoutButton}
-            icon="logout"
-          />
         </View>
 
-        {/* Developer Footer */}
-        <DeveloperFooter showCopyright={false} />
-      </ScrollView>
+        <Text style={styles.profileName}>{profile?.name || 'User'}</Text>
+        <Text style={styles.profilePosition}>{profile?.position || 'Pegawai'}</Text>
+        <Text style={styles.profileNip}>NIP: {profile?.nip || '-'}</Text>
+      </Animated.View>
+
+      {/* Info Grid */}
+      <Animated.View style={[styles.infoGrid, {opacity: fadeAnim}]}>
+        <View style={styles.infoCard}>
+          <View style={styles.infoIconContainer}>
+            <MaterialIcons name="email" size={20} color="#FFFFFF" />
+          </View>
+          <Text style={styles.infoLabel}>Email</Text>
+          <Text style={styles.infoValue} numberOfLines={1}>{profile?.email || '-'}</Text>
+        </View>
+
+        <View style={styles.infoCard}>
+          <View style={styles.infoIconContainer}>
+            <MaterialIcons name="business" size={20} color="#FFFFFF" />
+          </View>
+          <Text style={styles.infoLabel}>Bagian</Text>
+          <Text style={styles.infoValue} numberOfLines={1}>{profile?.department || '-'}</Text>
+        </View>
+      </Animated.View>
+
+      {/* Action Buttons */}
+      <Animated.View style={[styles.actionButtons, {opacity: fadeAnim}]}>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={handleEditProfile}
+          activeOpacity={0.8}>
+          <View style={styles.actionButtonIcon}>
+            <MaterialIcons name="edit" size={22} color="#FFFFFF" />
+          </View>
+          <Text style={styles.actionButtonText}>Edit Profil</Text>
+          <MaterialIcons name="chevron-right" size={20} color={theme.colors.onSurfaceVariant} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={handleChangePassword}
+          activeOpacity={0.8}>
+          <View style={styles.actionButtonIcon}>
+            <MaterialIcons name="lock" size={22} color="#FFFFFF" />
+          </View>
+          <Text style={styles.actionButtonText}>Ubah Password</Text>
+          <MaterialIcons name="chevron-right" size={20} color={theme.colors.onSurfaceVariant} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionButton, styles.logoutButton]}
+          onPress={handleLogout}
+          activeOpacity={0.8}>
+          <View style={[styles.actionButtonIcon, styles.logoutIcon]}>
+            <MaterialIcons name="logout" size={22} color="#FFFFFF" />
+          </View>
+          <Text style={[styles.actionButtonText, styles.logoutText]}>Logout</Text>
+          <MaterialIcons name="chevron-right" size={20} color={theme.colors.error} />
+        </TouchableOpacity>
+      </Animated.View>
+
+      {/* Footer */}
+      <Animated.View style={[styles.footer, {opacity: fadeAnim}]}>
+        <DeveloperFooter showCopyright={true} />
+      </Animated.View>
 
       {alertConfig && (
         <CustomAlert
@@ -255,21 +222,21 @@ const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout, navigation}) => {
           cancelText={alertConfig.cancelText}
         />
       )}
-    </Container>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  scrollView: {
+  container: {
     flex: 1,
-  },
-  content: {
-    paddingBottom: theme.spacing.xl,
+    backgroundColor: theme.colors.surface,
   },
   header: {
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
   },
   title: {
     ...theme.typography.titleLarge,
@@ -278,29 +245,28 @@ const styles = StyleSheet.create({
   },
   profileCard: {
     alignItems: 'center',
-    marginHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
-    paddingVertical: theme.spacing.xl,
+    paddingVertical: theme.spacing.lg,
+    marginHorizontal: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    borderRadius: theme.radius.xl,
+    ...theme.shadows.soft,
   },
   avatarContainer: {
+    position: 'relative',
     marginBottom: theme.spacing.md,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 2},
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
   },
   avatarImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 20,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     borderWidth: 3,
     borderColor: theme.colors.primary,
   },
   avatarPlaceholder: {
-    width: 100,
-    height: 100,
-    borderRadius: 20,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     backgroundColor: theme.colors.primaryContainer,
     justifyContent: 'center',
     alignItems: 'center',
@@ -308,87 +274,117 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.primary,
   },
   avatarText: {
-    ...theme.typography.displayMedium,
-    color: theme.colors.onSurface,
+    fontSize: 32,
+    color: theme.colors.onPrimary,
     fontWeight: '700',
+  },
+  verifiedBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: theme.colors.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: theme.colors.surface,
   },
   profileName: {
     ...theme.typography.titleLarge,
     color: theme.colors.onSurface,
     fontWeight: '700',
-    marginBottom: theme.spacing.xs,
+    marginBottom: 4,
     textAlign: 'center',
   },
   profilePosition: {
-    ...theme.typography.bodyLarge,
+    ...theme.typography.bodyMedium,
     color: theme.colors.onSurfaceVariant,
-    marginBottom: theme.spacing.sm,
+    marginBottom: 4,
     textAlign: 'center',
   },
-  profileBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primaryContainer,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radius.full,
-    gap: theme.spacing.xs,
-  },
-  badgeText: {
+  profileNip: {
     ...theme.typography.bodySmall,
-    color: theme.colors.onPrimary,
-    fontWeight: '600',
+    color: theme.colors.onSurfaceVariant,
+    textAlign: 'center',
   },
-  detailsCard: {
-    marginHorizontal: theme.spacing.md,
+  infoGrid: {
+    flexDirection: 'row',
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
     marginBottom: theme.spacing.lg,
   },
-  cardTitle: {
-    ...theme.typography.titleMedium,
-    color: theme.colors.onSurface,
-    fontWeight: '700',
-    marginBottom: theme.spacing.md,
-  },
-  detailItem: {
-    flexDirection: 'row',
+  infoCard: {
+    flex: 1,
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.md,
     alignItems: 'center',
-    paddingVertical: theme.spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.outlineVariant,
-    gap: theme.spacing.md,
+    ...theme.shadows.soft,
   },
-  detailIcon: {
+  infoIconContainer: {
     width: 40,
     height: 40,
     borderRadius: 20,
     backgroundColor: theme.colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: theme.spacing.sm,
   },
-  detailContent: {
-    flex: 1,
-  },
-  detailLabel: {
+  infoLabel: {
     ...theme.typography.bodySmall,
     color: theme.colors.onSurfaceVariant,
-    marginBottom: theme.spacing.xs,
+    marginBottom: 4,
+    textAlign: 'center',
   },
-  detailValue: {
+  infoValue: {
     ...theme.typography.bodyMedium,
     color: theme.colors.onSurface,
     fontWeight: '600',
+    textAlign: 'center',
   },
   actionButtons: {
-    paddingHorizontal: theme.spacing.md,
-    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+    gap: theme.spacing.sm,
     marginBottom: theme.spacing.lg,
   },
   actionButton: {
-    marginBottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surfaceContainerLowest,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.md,
+    gap: theme.spacing.md,
+    ...theme.shadows.soft,
+  },
+  actionButtonIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  actionButtonText: {
+    ...theme.typography.bodyLarge,
+    color: theme.colors.onSurface,
+    fontWeight: '600',
+    flex: 1,
   },
   logoutButton: {
-    marginBottom: 0,
-    borderColor: theme.colors.error,
+    borderWidth: 1,
+    borderColor: theme.colors.errorContainer,
+  },
+  logoutIcon: {
+    backgroundColor: theme.colors.error,
+  },
+  logoutText: {
+    color: theme.colors.error,
+  },
+  footer: {
+    alignItems: 'center',
+    paddingVertical: theme.spacing.sm,
   },
 });
 
