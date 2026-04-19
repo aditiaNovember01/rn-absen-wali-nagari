@@ -1,5 +1,5 @@
 import React, {useEffect, useState, useCallback} from 'react';
-import {View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl} from 'react-native';
+import {View, Text, StyleSheet, ScrollView, RefreshControl} from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {
   Container,
@@ -7,13 +7,16 @@ import {
   AttendanceCalendar,
   AttendanceDetailModal,
   CustomAlert,
+  LoadingOverlay,
 } from '../../components/common';
 import {theme} from '../../theme';
 import {authService, attendanceService} from '../../services';
 import {useAlert} from '../../hooks/useAlert';
+import {useScreenTransition} from '../../hooks/useScreenTransition';
 
 const RekapScreen: React.FC = () => {
   const {alertConfig, visible, showAlert, handleConfirm, handleCancel} = useAlert();
+  const isTransitioning = useScreenTransition();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -22,7 +25,6 @@ const RekapScreen: React.FC = () => {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
   const [recapData, setRecapData] = useState<any>(null);
-  const [showFilter, setShowFilter] = useState(false);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [selectedAttendance, setSelectedAttendance] = useState<any>(null);
 
@@ -69,23 +71,74 @@ const RekapScreen: React.FC = () => {
     setRefreshing(false);
   };
 
-  const handleDayPress = (day: any) => {
+  const handleDayPress = async (day: any) => {
     const dateString = day.dateString;
     
     if (recapData?.calendar && recapData.calendar[dateString]) {
       const attendanceData = recapData.calendar[dateString];
       const detailData = recapData.details?.find((d: any) => d.date === dateString);
       
-      setSelectedAttendance({
-        date: dateString,
-        day_name: detailData?.day_name || '',
-        status: attendanceData.status,
-        check_in: attendanceData.check_in || null,
-        check_out: attendanceData.check_out || null,
-        working_hours: detailData?.working_hours || null,
-        description: attendanceData.description || null,
-      });
-      setDetailModalVisible(true);
+      // Untuk field_duty, leave, dan absent, tidak perlu fetch API
+      // Karena tidak ada data attendance di database
+      if (attendanceData.status === 'field_duty' || 
+          attendanceData.status === 'leave' || 
+          attendanceData.status === 'absent') {
+        setSelectedAttendance({
+          date: dateString,
+          day_name: detailData?.day_name || '',
+          status: attendanceData.status,
+          description: attendanceData.description || detailData?.description || null,
+          check_in: null,
+          check_out: null,
+          check_in_time: null,
+          check_out_time: null,
+          working_hours: null,
+          check_in_photo: null,
+          check_out_photo: null,
+          check_in_location: null,
+          check_out_location: null,
+          is_late: false,
+          notes: null,
+        });
+        setDetailModalVisible(true);
+        return;
+      }
+      
+      // Untuk present dan late, fetch detail dari API
+      try {
+        // Show modal with loading state
+        setDetailModalVisible(true);
+        setSelectedAttendance({ 
+          loading: true,
+          date: dateString,
+          day_name: '',
+          status: 'present'
+        } as any);
+        
+        // Fetch detail dari API
+        const detailResponse = await attendanceService.getAttendanceDetail(dateString);
+        
+        if (detailResponse.success && detailResponse.data) {
+          setSelectedAttendance(detailResponse.data);
+        } else {
+          // Show error in modal
+          setSelectedAttendance({ 
+            error: true,
+            date: dateString,
+            day_name: detailData?.day_name || '',
+            status: attendanceData.status,
+            message: detailResponse.message || 'Gagal memuat detail kehadiran',
+          } as any);
+        }
+      } catch (error: any) {
+        setSelectedAttendance({ 
+          error: true,
+          date: dateString,
+          day_name: detailData?.day_name || '',
+          status: attendanceData.status,
+          message: error.message || 'Terjadi kesalahan saat memuat detail',
+        } as any);
+      }
     }
   };
 
@@ -127,23 +180,9 @@ const RekapScreen: React.FC = () => {
   const handleNotification = () => {
   };
 
-  const handleFilter = () => {
-    setShowFilter(!showFilter);
-  };
-
-  if (loading) {
-    return (
-      <Container>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Memuat rekapitulasi...</Text>
-        </View>
-      </Container>
-    );
-  }
-
   return (
     <Container>
+      <LoadingOverlay visible={isTransitioning || loading} />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -171,20 +210,13 @@ const RekapScreen: React.FC = () => {
               Bulan {recapData?.month_name || 'Oktober'} {recapData?.year || '2024'}
             </Text>
           </View>
-          <TouchableOpacity
-            style={styles.filterButton}
-            onPress={handleFilter}
-            disabled={false}
-            accessibilityRole="button"
-            accessibilityState={{disabled: false}}
-            accessibilityLabel="Buka filter rekapitulasi">
-            <Text style={styles.filterText}>Filter</Text>
-            <MaterialIcons
-              name="tune"
-              size={20}
-              color={theme.colors.primary}
-            />
-          </TouchableOpacity>
+          {/* TODO: Implementasi Month Picker
+            - Tambahkan TouchableOpacity untuk buka month picker
+            - Gunakan DateTimePicker atau custom modal untuk pilih bulan
+            - Update selectedMonth state saat bulan dipilih
+            - loadData() akan otomatis dipanggil karena useCallback dependency
+            - Format: YYYY-MM (contoh: 2024-10)
+          */}
         </View>
         
         {recapData?.summary && (
@@ -298,18 +330,6 @@ const styles = StyleSheet.create({
   subtitle: {
     ...theme.typography.bodyMedium,
     color: theme.colors.onSurfaceVariant,
-  },
-  filterButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
-    paddingVertical: theme.spacing.xs,
-    paddingHorizontal: theme.spacing.sm,
-  },
-  filterText: {
-    ...theme.typography.bodyMedium,
-    color: theme.colors.primary,
-    fontWeight: '600',
   },
   summaryCard: {
     backgroundColor: theme.colors.surfaceContainerLowest,

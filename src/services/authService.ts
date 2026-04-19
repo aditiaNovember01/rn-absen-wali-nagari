@@ -39,7 +39,6 @@ const authService = {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          'ngrok-skip-browser-warning': 'true',
         },
         body: JSON.stringify(credentials),
       });
@@ -71,7 +70,6 @@ const authService = {
             'Content-Type': 'application/json',
             Accept: 'application/json',
             Authorization: `Bearer ${token}`,
-            'ngrok-skip-browser-warning': 'true',
           },
         });
       }
@@ -95,7 +93,6 @@ const authService = {
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
-          'ngrok-skip-browser-warning': 'true',
         },
       });
 

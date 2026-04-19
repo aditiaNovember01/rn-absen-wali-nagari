@@ -67,13 +67,12 @@ class LocationService {
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
-          'ngrok-skip-browser-warning': 'true',
         },
       });
 
       const data = await response.json();
       
-      if (data.success) {
+      if (data.success && data.data) {
         this.officeLocation = data.data;
         return {
           success: true,
@@ -142,17 +141,24 @@ class LocationService {
   }
 
   async getCurrentLocation(): Promise<LocationResult> {
-    await this.initialize();
+    try {
+      await this.initialize();
 
-    const hasPermission = await this.checkPermissionStatus();
-    if (hasPermission === 'denied') {
+      const hasPermission = await this.checkPermissionStatus();
+      if (hasPermission === 'denied') {
+        return {
+          success: false,
+          error: 'Izin lokasi belum diberikan. Silakan restart aplikasi dan berikan izin lokasi.',
+        };
+      }
+
+      return this.getCurrentLocationWithRetry();
+    } catch {
       return {
         success: false,
-        error: 'Izin lokasi belum diberikan. Silakan restart aplikasi dan berikan izin lokasi.',
+        error: 'Gagal mendapatkan lokasi. Silakan coba lagi.',
       };
     }
-
-    return this.getCurrentLocationWithRetry();
   }
 
   private async getCurrentLocationWithRetry(retryCount = 0): Promise<LocationResult> {
@@ -214,51 +220,58 @@ class LocationService {
   }
 
   async getCurrentLocationFallback(): Promise<LocationResult> {
-    await this.initialize();
+    try {
+      await this.initialize();
 
-    const hasPermission = await this.checkPermissionStatus();
-    if (hasPermission === 'denied') {
+      const hasPermission = await this.checkPermissionStatus();
+      if (hasPermission === 'denied') {
+        return {
+          success: false,
+          error: 'Izin lokasi belum diberikan. Silakan restart aplikasi dan berikan izin lokasi.',
+        };
+      }
+
+      return new Promise(resolve => {
+        Geolocation.getCurrentPosition(
+          position => {
+            resolve({
+              success: true,
+              coords: {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracy: position.coords.accuracy,
+              },
+            });
+          },
+          error => {
+            let errorMessage = 'Gagal mendapatkan lokasi dengan akurasi rendah';
+            
+            if (error.code === 1) {
+              errorMessage = 'Izin lokasi ditolak. Silakan restart aplikasi dan berikan izin lokasi.';
+            } else if (error.code === 2) {
+              errorMessage = 'Layanan lokasi tidak tersedia. Periksa pengaturan lokasi perangkat.';
+            } else if (error.code === 3) {
+              errorMessage = 'Tidak dapat mendapatkan lokasi. Coba lagi nanti.';
+            }
+
+            resolve({
+              success: false,
+              error: errorMessage,
+            });
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 60000,
+          },
+        );
+      });
+    } catch {
       return {
         success: false,
-        error: 'Izin lokasi belum diberikan. Silakan restart aplikasi dan berikan izin lokasi.',
+        error: 'Gagal mendapatkan lokasi. Silakan coba lagi.',
       };
     }
-
-    return new Promise(resolve => {
-      Geolocation.getCurrentPosition(
-        position => {
-          resolve({
-            success: true,
-            coords: {
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-              accuracy: position.coords.accuracy,
-            },
-          });
-        },
-        error => {
-          let errorMessage = 'Gagal mendapatkan lokasi dengan akurasi rendah';
-          
-          if (error.code === 1) {
-            errorMessage = 'Izin lokasi ditolak. Silakan restart aplikasi dan berikan izin lokasi.';
-          } else if (error.code === 2) {
-            errorMessage = 'Layanan lokasi tidak tersedia. Periksa pengaturan lokasi perangkat.';
-          } else if (error.code === 3) {
-            errorMessage = 'Tidak dapat mendapatkan lokasi. Coba lagi nanti.';
-          }
-
-          resolve({
-            success: false,
-            error: errorMessage,
-          });
-        },
-        {
-          enableHighAccuracy: false,
-          timeout: 10000,
-          maximumAge: 60000,
-        },
-      );
-    });
   }
 
   calculateDistance(

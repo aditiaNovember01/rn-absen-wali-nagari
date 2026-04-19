@@ -7,8 +7,9 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native';
-import {Container, TextInput, Button, CustomAlert} from '../../components/common';
+import {Container, TextInput, Button, CustomAlert, DeveloperFooter} from '../../components/common';
 import {theme} from '../../theme';
 import authService from '../../services/authService';
 import {useAlert} from '../../hooks/useAlert';
@@ -68,8 +69,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({onLoginSuccess}) => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <Text style={styles.title}>SIWALI</Text>
-            <Text style={styles.subtitle}>Sistem Informasi Wali Nagari</Text>
+            <Image
+              source={require('../../assets/images/logo-transparan.webp')}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          
+             <Text style={styles.title}>Wali Nagari Barung Barung Balantai Selatan</Text>
+            <Text style={styles.subtitle}>Solusi Digital Absensi Pegawai</Text>
             <Text style={styles.description}>
               Silakan login dengan username dan password Anda
             </Text>
@@ -112,12 +119,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({onLoginSuccess}) => {
           </View>
 
           <View style={styles.footer}>
-            <Text style={styles.footerText}>
-              © 2026 Wali Nagari Digital Attendance
-            </Text>
-            <Text style={styles.footerSubtext}>
-              Powered by Minangkabau Cultural Heritage
-            </Text>
+            <DeveloperFooter />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -151,8 +153,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: theme.spacing.xxxl,
   },
+  logo: {
+    width: 100,
+    height: 100,
+    marginBottom: theme.spacing.md,
+  },
   title: {
-    ...theme.typography.displayMedium,
+    ...theme.typography.bodyMedium,
+    color: theme.colors.primary,
+    fontWeight: '700',
+    marginBottom: theme.spacing.xs,
+  },
+    titleBawah: {
+    ...theme.typography.bodyMedium,
     color: theme.colors.primary,
     fontWeight: '700',
     marginBottom: theme.spacing.xs,
@@ -187,15 +200,6 @@ const styles = StyleSheet.create({
   footer: {
     alignItems: 'center',
     marginTop: theme.spacing.xl,
-  },
-  footerText: {
-    ...theme.typography.bodySmall,
-    color: theme.colors.onSurfaceVariant,
-    marginBottom: theme.spacing.xs,
-  },
-  footerSubtext: {
-    ...theme.typography.bodySmall,
-    color: theme.colors.onSurfaceVariant,
   },
 });
 

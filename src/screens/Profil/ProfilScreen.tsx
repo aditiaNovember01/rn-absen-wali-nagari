@@ -4,21 +4,24 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
   RefreshControl,
   Image,
 } from 'react-native';
-import {Container, Card, Button, CustomAlert} from '../../components/common';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import {Container, Card, Button, CustomAlert, LoadingOverlay, DeveloperFooter} from '../../components/common';
 import {theme} from '../../theme';
 import authService from '../../services/authService';
 import {useAlert} from '../../hooks/useAlert';
+import {useScreenTransition} from '../../hooks/useScreenTransition';
 
 interface ProfilScreenProps {
   onLogout: () => void;
+  navigation?: any;
 }
 
-const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout}) => {
+const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout, navigation}) => {
   const {alertConfig, visible, showAlert, handleConfirm, handleCancel} = useAlert();
+  const isTransitioning = useScreenTransition();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -26,6 +29,15 @@ const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout}) => {
   useEffect(() => {
     loadProfile();
   }, []);
+
+  // Reload profile when screen is focused
+  React.useEffect(() => {
+    const unsubscribe = navigation?.addListener('focus', () => {
+      loadProfile();
+    });
+
+    return unsubscribe;
+  }, [navigation]);
 
   const loadProfile = async () => {
     try {
@@ -58,6 +70,14 @@ const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout}) => {
     }
   };
 
+  const handleEditProfile = () => {
+    navigation?.navigate('EditProfile');
+  };
+
+  const handleChangePassword = () => {
+    navigation?.navigate('ChangePassword');
+  };
+
   const handleLogout = () => {
     showAlert({
       title: 'Konfirmasi Logout',
@@ -80,22 +100,23 @@ const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout}) => {
     });
   };
 
-  if (loading) {
-    return (
-      <Container>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
-      </Container>
-    );
-
-  }
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(word => word.charAt(0))
+      .join('')
+      .toUpperCase()
+      .substring(0, 2);
+  };
 
   return (
     <Container>
+      <LoadingOverlay visible={isTransitioning || loading} />
+      
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -104,48 +125,122 @@ const ProfilScreen: React.FC<ProfilScreenProps> = ({onLogout}) => {
             tintColor={theme.colors.primary}
           />
         }>
-        <Text style={styles.title}>Profil</Text>
-        <Card style={styles.card}>
-          <View style={styles.avatarPlaceholder}>
+        
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Profil</Text>
+        </View>
+        
+        {/* Profile Card */}
+        <Card style={styles.profileCard}>
+          <View style={styles.avatarContainer}>
             {profile?.avatar ? (
               <Image
                 source={{uri: profile.avatar}}
                 style={styles.avatarImage}
               />
             ) : (
-              <Text style={styles.avatarText}>
-                {profile?.name?.charAt(0) || 'A'}
-              </Text>
+              <View style={styles.avatarPlaceholder}>
+                <Text style={styles.avatarText}>
+                  {profile?.name ? getInitials(profile.name) : 'A'}
+                </Text>
+              </View>
             )}
           </View>
-          <Text style={styles.name}>{profile?.name}</Text>
-          <Text style={styles.position}>{profile?.position}</Text>
-        </Card>
-        <Card style={styles.card}>
-          <Text style={styles.cardTitle}>Informasi</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Username</Text>
-            <Text style={styles.infoValue}>{profile?.username}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Email</Text>
-            <Text style={styles.infoValue}>{profile?.email}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>NIP</Text>
-            <Text style={styles.infoValue}>{profile?.nip}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Bagian</Text>
-            <Text style={styles.infoValue}>{profile?.department}</Text>
+          
+          <Text style={styles.profileName}>{profile?.name || 'User'}</Text>
+          <Text style={styles.profilePosition}>{profile?.position || 'Pegawai'}</Text>
+          
+          <View style={styles.profileBadge}>
+            <MaterialIcons name="verified" size={16} color={theme.colors.primary} />
+            <Text style={styles.badgeText}>Terverifikasi</Text>
           </View>
         </Card>
-        <Button
-          title="Logout"
-          onPress={handleLogout}
-          variant="secondary"
-          style={styles.logoutButton}
-        />
+
+        {/* Profile Details */}
+        <Card style={styles.detailsCard}>
+          <Text style={styles.cardTitle}>Informasi Pribadi</Text>
+          
+          <View style={styles.detailItem}>
+            <View style={styles.detailIcon}>
+              <MaterialIcons name="person" size={20} color="#FFFFFF" />
+            </View>
+            <View style={styles.detailContent}>
+              <Text style={styles.detailLabel}>Nama Lengkap</Text>
+              <Text style={styles.detailValue}>{profile?.name || '-'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.detailItem}>
+            <View style={styles.detailIcon}>
+              <MaterialIcons name="email" size={20} color="#FFFFFF" />
+            </View>
+            <View style={styles.detailContent}>
+              <Text style={styles.detailLabel}>Email</Text>
+              <Text style={styles.detailValue}>{profile?.email || '-'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.detailItem}>
+            <View style={styles.detailIcon}>
+              <MaterialIcons name="badge" size={20} color="#FFFFFF" />
+            </View>
+            <View style={styles.detailContent}>
+              <Text style={styles.detailLabel}>NIP</Text>
+              <Text style={styles.detailValue}>{profile?.nip || '-'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.detailItem}>
+            <View style={styles.detailIcon}>
+              <MaterialIcons name="work" size={20} color="#FFFFFF" />
+            </View>
+            <View style={styles.detailContent}>
+              <Text style={styles.detailLabel}>Jabatan</Text>
+              <Text style={styles.detailValue}>{profile?.position || '-'}</Text>
+            </View>
+          </View>
+
+          <View style={styles.detailItem}>
+            <View style={styles.detailIcon}>
+              <MaterialIcons name="business" size={20} color="#FFFFFF" />
+            </View>
+            <View style={styles.detailContent}>
+              <Text style={styles.detailLabel}>Bagian</Text>
+              <Text style={styles.detailValue}>{profile?.department || '-'}</Text>
+            </View>
+          </View>
+        </Card>
+
+        {/* Action Buttons */}
+        <View style={styles.actionButtons}>
+          <Button
+            title="Edit Profil"
+            onPress={handleEditProfile}
+            variant="primary"
+            style={styles.actionButton}
+            icon="edit"
+          />
+          
+          <Button
+            title="Ubah Password"
+            onPress={handleChangePassword}
+            variant="secondary"
+            style={styles.actionButton}
+            icon="lock"
+          />
+          
+          <Button
+            title="Logout"
+            onPress={handleLogout}
+            variant="secondary"
+            style={styles.logoutButton}
+            icon="logout"
+          />
+        </View>
+
+        {/* Developer Footer */}
+        <DeveloperFooter showCopyright={false} />
       </ScrollView>
 
       {alertConfig && (
@@ -169,77 +264,131 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: theme.spacing.md,
-    paddingBottom: theme.spacing.md,
+    paddingBottom: theme.spacing.xl,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  header: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
   },
   title: {
     ...theme.typography.titleLarge,
     color: theme.colors.onSurface,
-    marginBottom: theme.spacing.lg,
+    fontWeight: '700',
   },
-  card: {
-    marginBottom: theme.spacing.md,
+  profileCard: {
     alignItems: 'center',
+    marginHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
+    paddingVertical: theme.spacing.xl,
+  },
+  avatarContainer: {
+    marginBottom: theme.spacing.md,
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  avatarImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 20,
+    borderWidth: 3,
+    borderColor: theme.colors.primary,
   },
   avatarPlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 100,
+    height: 100,
+    borderRadius: 20,
     backgroundColor: theme.colors.primaryContainer,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: theme.spacing.md,
-    overflow: 'hidden',
-  },
-  avatarImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    borderWidth: 3,
+    borderColor: theme.colors.primary,
   },
   avatarText: {
     ...theme.typography.displayMedium,
-    color: theme.colors.onPrimary,
+    color: theme.colors.onSurface,
+    fontWeight: '700',
   },
-  name: {
+  profileName: {
     ...theme.typography.titleLarge,
     color: theme.colors.onSurface,
+    fontWeight: '700',
     marginBottom: theme.spacing.xs,
+    textAlign: 'center',
   },
-  position: {
-    ...theme.typography.bodyMedium,
+  profilePosition: {
+    ...theme.typography.bodyLarge,
     color: theme.colors.onSurfaceVariant,
+    marginBottom: theme.spacing.sm,
+    textAlign: 'center',
+  },
+  profileBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.primaryContainer,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radius.full,
+    gap: theme.spacing.xs,
+  },
+  badgeText: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.onPrimary,
+    fontWeight: '600',
+  },
+  detailsCard: {
+    marginHorizontal: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
   },
   cardTitle: {
     ...theme.typography.titleMedium,
     color: theme.colors.onSurface,
+    fontWeight: '700',
     marginBottom: theme.spacing.md,
-    alignSelf: 'flex-start',
   },
-  infoRow: {
+  detailItem: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
+    alignItems: 'center',
     paddingVertical: theme.spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.surfaceContainerHigh,
+    borderBottomColor: theme.colors.outlineVariant,
+    gap: theme.spacing.md,
   },
-  infoLabel: {
-    ...theme.typography.bodyMedium,
+  detailIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  detailContent: {
+    flex: 1,
+  },
+  detailLabel: {
+    ...theme.typography.bodySmall,
     color: theme.colors.onSurfaceVariant,
+    marginBottom: theme.spacing.xs,
   },
-  infoValue: {
+  detailValue: {
     ...theme.typography.bodyMedium,
     color: theme.colors.onSurface,
     fontWeight: '600',
   },
+  actionButtons: {
+    paddingHorizontal: theme.spacing.md,
+    gap: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
+  },
+  actionButton: {
+    marginBottom: 0,
+  },
   logoutButton: {
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.xl,
+    marginBottom: 0,
+    borderColor: theme.colors.error,
   },
 });
 

@@ -4,6 +4,7 @@ import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {RootStackParamList} from '../types';
 import MainTabNavigator from './MainTabNavigator';
 import {CameraScreen} from '../screens/Absen';
+import {EditProfileScreen, ChangePasswordScreen} from '../screens/Profile';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -24,6 +25,22 @@ const RootNavigator: React.FC<RootNavigatorProps> = ({onLogout}) => {
           options={{
             presentation: 'fullScreenModal',
             animation: 'slide_from_bottom',
+          }}
+        />
+        <Stack.Screen 
+          name="EditProfile" 
+          component={EditProfileScreen}
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_right',
+          }}
+        />
+        <Stack.Screen 
+          name="ChangePassword" 
+          component={ChangePasswordScreen}
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_right',
           }}
         />
       </Stack.Navigator>

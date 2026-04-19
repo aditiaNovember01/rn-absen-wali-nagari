@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl} from 'react-native';
+import {View, Text, StyleSheet, ScrollView, RefreshControl} from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {pick, types} from '@react-native-documents/picker';
 import {
@@ -15,11 +15,14 @@ import {
   PickerModal,
   CustomAlert,
   DetailModal,
+  LoadingOverlay,
+  DeveloperFooter,
 } from '../../components/common';
 import {theme} from '../../theme';
 import authService from '../../services/authService';
 import {leaveService} from '../../services';
 import {useAlert} from '../../hooks/useAlert';
+import {useScreenTransition} from '../../hooks/useScreenTransition';
 
 const LEAVE_TYPES = [
   {label: 'Sakit', value: 'sakit'},
@@ -29,6 +32,7 @@ const LEAVE_TYPES = [
 
 const IzinScreen: React.FC = () => {
   const {alertConfig, visible, showAlert, handleConfirm, handleCancel} = useAlert();
+  const isTransitioning = useScreenTransition();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -267,18 +271,9 @@ const IzinScreen: React.FC = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <Container>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
-      </Container>
-    );
-  }
-
   return (
     <Container>
+      <LoadingOverlay visible={isTransitioning || loading} />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
@@ -417,6 +412,9 @@ const IzinScreen: React.FC = () => {
             </View>
           )}
         </View>
+
+        {/* Developer Footer */}
+        <DeveloperFooter showCopyright={false} />
       </ScrollView>
 
       <DateRangePicker

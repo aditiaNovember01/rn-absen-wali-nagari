@@ -13,7 +13,7 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {theme} from '../../theme';
 import {useCamera} from '../../hooks/useCamera';
 import {useLocation} from '../../hooks/useLocation';
-import {CustomAlert} from '../../components/common';
+import {CustomAlert, SuccessAnimation} from '../../components/common';
 import {useAlert} from '../../hooks/useAlert';
 import {attendanceService} from '../../services';
 
@@ -30,6 +30,8 @@ const CameraScreen: React.FC<CameraScreenProps> = ({navigation, route}) => {
   const {type} = route.params;
   const {alertConfig, visible, showAlert, handleConfirm, handleCancel} = useAlert();
   const [submitting, setSubmitting] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
 
   const {
     camera,
@@ -124,12 +126,8 @@ const CameraScreen: React.FC<CameraScreenProps> = ({navigation, route}) => {
         : await attendanceService.checkOut(attendanceData);
 
       if (response.success) {
-        showAlert({
-          title: 'Berhasil',
-          message: response.message || `${type === 'check-in' ? 'Absen masuk' : 'Absen keluar'} berhasil dicatat`,
-          type: 'success',
-          onConfirm: () => navigation.goBack(),
-        });
+        setSuccessMessage(response.message || `${type === 'check-in' ? 'Absen masuk' : 'Absen keluar'} berhasil dicatat`);
+        setShowSuccess(true);
       } else {
         showAlert({
           title: 'Gagal',
@@ -334,6 +332,15 @@ const CameraScreen: React.FC<CameraScreenProps> = ({navigation, route}) => {
           cancelText={alertConfig.cancelText}
         />
       )}
+
+      <SuccessAnimation
+        visible={showSuccess}
+        message={successMessage}
+        onAnimationFinish={() => {
+          setShowSuccess(false);
+          navigation.goBack();
+        }}
+      />
     </View>
   );
 };

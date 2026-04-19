@@ -4,6 +4,8 @@ export type RootStackParamList = {
   CameraScreen: {
     type: 'check-in' | 'check-out';
   };
+  EditProfile: undefined;
+  ChangePassword: undefined;
 };
 
 export type MainTabParamList = {

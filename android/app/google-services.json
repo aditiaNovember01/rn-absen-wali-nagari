@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "530681999013",
+    "project_id": "absen-wali",
+    "storage_bucket": "absen-wali.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:530681999013:android:eab70e65144444eee3674c",
+        "android_client_info": {
+          "package_name": "com.siwali"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0SDilvcb2KQTwWdNYHxNfvVMWkAjAUbk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

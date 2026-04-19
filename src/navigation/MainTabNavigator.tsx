@@ -14,16 +14,29 @@ interface MainTabNavigatorProps {
   onLogout: () => void;
 }
 
-const ProfilScreenWrapper = React.memo<{onLogout: () => void}>(({onLogout}) => {
-  return <ProfilScreen onLogout={onLogout} />;
-});
-
-ProfilScreenWrapper.displayName = 'ProfilScreenWrapper';
+// Move component definitions outside of render
+const ProfilScreenWrapper: React.FC<{onLogout: () => void; navigation: any}> = ({
+  onLogout,
+  navigation,
+}) => <ProfilScreen onLogout={onLogout} navigation={navigation} />;
 
 const MainTabNavigator: React.FC<MainTabNavigatorProps> = ({onLogout}) => {
+  // Create a memoized version of ProfilScreen with onLogout prop
+  const ProfilScreenWithLogout = React.useCallback(
+    (props: any) => (
+      <ProfilScreenWrapper onLogout={onLogout} navigation={props.navigation} />
+    ),
+    [onLogout]
+  );
+
+  const renderTabBar = React.useCallback(
+    (props: any) => <CustomTabBar {...props} />,
+    []
+  );
+
   return (
     <Tab.Navigator
-      tabBar={props => <CustomTabBar {...props} />}
+      tabBar={renderTabBar}
       screenOptions={{
         headerShown: false,
       }}>
@@ -31,9 +44,7 @@ const MainTabNavigator: React.FC<MainTabNavigatorProps> = ({onLogout}) => {
       <Tab.Screen name="Dinas" component={DinasScreen} />
       <Tab.Screen name="Rekap" component={RekapScreen} />
       <Tab.Screen name="Izin" component={IzinScreen} />
-      <Tab.Screen name="Profil">
-        {() => <ProfilScreenWrapper onLogout={onLogout} />}
-      </Tab.Screen>
+      <Tab.Screen name="Profil" children={ProfilScreenWithLogout} />
     </Tab.Navigator>
   );
 };

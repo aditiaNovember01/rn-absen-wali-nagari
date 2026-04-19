@@ -62,7 +62,6 @@ class AttendanceService {
         headers: {
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
-          'ngrok-skip-browser-warning': 'true',
         },
         body: formData,
       });
@@ -102,7 +101,6 @@ class AttendanceService {
         headers: {
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
-          'ngrok-skip-browser-warning': 'true',
         },
         body: formData,
       });
@@ -134,7 +132,6 @@ class AttendanceService {
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
-          'ngrok-skip-browser-warning': 'true',
         },
       });
 
@@ -171,7 +168,6 @@ class AttendanceService {
             'Content-Type': 'application/json',
             Accept: 'application/json',
             Authorization: `Bearer ${token}`,
-            'ngrok-skip-browser-warning': 'true',
           },
         }
       );
@@ -205,7 +201,6 @@ class AttendanceService {
             'Content-Type': 'application/json',
             Accept: 'application/json',
             Authorization: `Bearer ${token}`,
-            'ngrok-skip-browser-warning': 'true',
           },
         }
       );
@@ -250,7 +245,6 @@ class AttendanceService {
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
-          'ngrok-skip-browser-warning': 'true',
         },
       });
 

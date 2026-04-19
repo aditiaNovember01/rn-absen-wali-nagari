@@ -13,10 +13,27 @@ interface AttendanceDetailModalProps {
     status: 'present' | 'late' | 'field_duty' | 'leave' | 'absent';
     check_in?: string;
     check_out?: string;
+    check_in_time?: string;
+    check_out_time?: string;
     working_hours?: string;
     description?: string;
     check_in_photo?: string;
     check_out_photo?: string;
+    check_in_location?: {
+      latitude: number;
+      longitude: number;
+      address: string;
+    };
+    check_out_location?: {
+      latitude: number;
+      longitude: number;
+      address: string;
+    };
+    is_late?: boolean;
+    notes?: string | null;
+    loading?: boolean;
+    error?: boolean;
+    message?: string;
   } | null;
 }
 
@@ -26,6 +43,65 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
   data,
 }) => {
   if (!data) return null;
+
+  // Handle loading state
+  if (data.loading) {
+    return (
+      <Modal
+        isVisible={visible}
+        animationIn="slideInUp"
+        animationOut="slideOutDown"
+        backdropOpacity={0.5}
+        onBackdropPress={onClose}
+        useNativeDriver={true}
+        hideModalContentWhileAnimating={true}
+        style={styles.modal}>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>Detail Kehadiran</Text>
+            <TouchableOpacity onPress={onClose}>
+              <MaterialIcons name="close" size={24} color={theme.colors.onSurface} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.loadingContainer}>
+            <MaterialIcons name="hourglass-empty" size={48} color={theme.colors.primary} />
+            <Text style={styles.loadingText}>Memuat detail...</Text>
+          </View>
+        </View>
+      </Modal>
+    );
+  }
+
+  // Handle error state
+  if (data.error) {
+    return (
+      <Modal
+        isVisible={visible}
+        animationIn="slideInUp"
+        animationOut="slideOutDown"
+        backdropOpacity={0.5}
+        onBackdropPress={onClose}
+        useNativeDriver={true}
+        hideModalContentWhileAnimating={true}
+        style={styles.modal}>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>Detail Kehadiran</Text>
+            <TouchableOpacity onPress={onClose}>
+              <MaterialIcons name="close" size={24} color={theme.colors.onSurface} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.errorContainer}>
+            <MaterialIcons name="error-outline" size={48} color={theme.colors.error} />
+            <Text style={styles.errorText}>{data.message || 'Gagal memuat detail'}</Text>
+            <TouchableOpacity style={styles.errorButton} onPress={onClose}>
+              <Text style={styles.errorButtonText}>Tutup</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    );
+  }
 
   const getStatusConfig = () => {
     switch (data.status) {
@@ -58,6 +134,12 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
           label: 'Tidak Hadir',
           color: theme.colors.surfaceContainerHigh,
           icon: 'cancel',
+        };
+      default:
+        return {
+          label: 'Unknown',
+          color: theme.colors.surfaceContainerHigh,
+          icon: 'help',
         };
     }
   };
@@ -130,21 +212,39 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
           {(data.status === 'present' || data.status === 'late') && (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Waktu Kehadiran</Text>
-              {data.check_in && (
+              {(data.check_in_time || data.check_in) && (
                 <View style={styles.infoRow}>
                   <MaterialIcons name="login" size={20} color={theme.colors.primary} />
                   <View style={styles.infoContent}>
                     <Text style={styles.infoLabel}>Jam Masuk</Text>
-                    <Text style={styles.infoValue}>{data.check_in}</Text>
+                    <Text style={styles.infoValue}>{data.check_in_time || data.check_in}</Text>
                   </View>
                 </View>
               )}
-              {data.check_out && (
+              {data.check_in_location && (
+                <View style={styles.infoRow}>
+                  <MaterialIcons name="location-on" size={20} color={theme.colors.primary} />
+                  <View style={styles.infoContent}>
+                    <Text style={styles.infoLabel}>Lokasi Masuk</Text>
+                    <Text style={styles.infoValue}>{data.check_in_location.address}</Text>
+                  </View>
+                </View>
+              )}
+              {(data.check_out_time || data.check_out) && (
                 <View style={styles.infoRow}>
                   <MaterialIcons name="logout" size={20} color={theme.colors.primary} />
                   <View style={styles.infoContent}>
                     <Text style={styles.infoLabel}>Jam Keluar</Text>
-                    <Text style={styles.infoValue}>{data.check_out}</Text>
+                    <Text style={styles.infoValue}>{data.check_out_time || data.check_out}</Text>
+                  </View>
+                </View>
+              )}
+              {data.check_out_location && (
+                <View style={styles.infoRow}>
+                  <MaterialIcons name="location-on" size={20} color={theme.colors.primary} />
+                  <View style={styles.infoContent}>
+                    <Text style={styles.infoLabel}>Lokasi Keluar</Text>
+                    <Text style={styles.infoValue}>{data.check_out_location.address}</Text>
                   </View>
                 </View>
               )}
@@ -187,15 +287,32 @@ const AttendanceDetailModal: React.FC<AttendanceDetailModalProps> = ({
                 {data.check_in_photo && (
                   <View style={styles.photoItem}>
                     <Text style={styles.photoLabel}>Foto Masuk</Text>
-                    <Image source={{uri: data.check_in_photo}} style={styles.photo} />
+                    <Image 
+                      source={{uri: data.check_in_photo}} 
+                      style={styles.photo}
+                      resizeMode="cover"
+                    />
                   </View>
                 )}
                 {data.check_out_photo && (
                   <View style={styles.photoItem}>
                     <Text style={styles.photoLabel}>Foto Keluar</Text>
-                    <Image source={{uri: data.check_out_photo}} style={styles.photo} />
+                    <Image 
+                      source={{uri: data.check_out_photo}} 
+                      style={styles.photo}
+                      resizeMode="cover"
+                    />
                   </View>
                 )}
+              </View>
+            </View>
+          )}
+
+          {data.notes && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Catatan</Text>
+              <View style={styles.descriptionBox}>
+                <Text style={styles.descriptionText}>{data.notes}</Text>
               </View>
             </View>
           )}
@@ -225,7 +342,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radius.xl,
     borderTopRightRadius: theme.radius.xl,
-    maxHeight: '90%',
+    maxHeight: '95%',
+    minHeight: '95%',
   },
   header: {
     flexDirection: 'row',
@@ -243,9 +361,11 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+    minHeight: 100,
   },
   content: {
     padding: theme.spacing.lg,
+    paddingBottom: theme.spacing.xl,
   },
   statusBadge: {
     flexDirection: 'row',
@@ -339,14 +459,49 @@ const styles = StyleSheet.create({
     borderTopColor: theme.colors.outlineVariant,
   },
   closeButton: {
-    backgroundColor: theme.colors.surfaceContainerHigh,
+    backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.lg,
     paddingVertical: theme.spacing.md,
     alignItems: 'center',
   },
   closeButtonText: {
     ...theme.typography.labelLarge,
-    color: theme.colors.onSurface,
+    color: theme.colors.onPrimary,
+    fontWeight: '600',
+  },
+  loadingContainer: {
+    padding: theme.spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 200,
+  },
+  loadingText: {
+    ...theme.typography.bodyLarge,
+    color: theme.colors.onSurfaceVariant,
+    marginTop: theme.spacing.md,
+  },
+  errorContainer: {
+    padding: theme.spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 200,
+  },
+  errorText: {
+    ...theme.typography.bodyLarge,
+    color: theme.colors.onSurfaceVariant,
+    marginTop: theme.spacing.md,
+    textAlign: 'center',
+  },
+  errorButton: {
+    marginTop: theme.spacing.lg,
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: theme.spacing.xl,
+    paddingVertical: theme.spacing.md,
+    borderRadius: theme.radius.lg,
+  },
+  errorButtonText: {
+    ...theme.typography.labelLarge,
+    color: theme.colors.onPrimary,
     fontWeight: '600',
   },
 });

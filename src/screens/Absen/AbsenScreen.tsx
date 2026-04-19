@@ -1,17 +1,21 @@
 import React, {useState, useEffect} from 'react';
 import {View, Text, StyleSheet, ScrollView, RefreshControl} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {
   Container,
   Button,
   ProfileHeader,
   ClockDisplay,
   CustomAlert,
+  LoadingOverlay,
+  DeveloperFooter,
 } from '../../components/common';
 import {LocationStatusCard} from '../../components/Absen';
 import {theme} from '../../theme';
 import {useLocation} from '../../hooks/useLocation';
 import {useAlert} from '../../hooks/useAlert';
+import {useScreenTransition} from '../../hooks/useScreenTransition';
 import {authService, attendanceService} from '../../services';
 
 interface AbsenScreenProps {
@@ -20,9 +24,11 @@ interface AbsenScreenProps {
 
 const AbsenScreen: React.FC<AbsenScreenProps> = ({navigation}) => {
   const {alertConfig, visible, showAlert, handleConfirm, handleCancel} = useAlert();
+  const isTransitioning = useScreenTransition();
   const [profile, setProfile] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [attendanceStatus, setAttendanceStatus] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
 
   const {
     location,
@@ -50,6 +56,7 @@ const AbsenScreen: React.FC<AbsenScreenProps> = ({navigation}) => {
 
   const loadData = async () => {
     try {
+      setLoading(true);
       const user = await authService.getUser();
       if (user) {
         setProfile(user);
@@ -61,6 +68,8 @@ const AbsenScreen: React.FC<AbsenScreenProps> = ({navigation}) => {
       }
     } catch {
       // Error handled silently
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -116,12 +125,31 @@ const AbsenScreen: React.FC<AbsenScreenProps> = ({navigation}) => {
   };
 
   const getButtonTitle = () => {
+    // Cek status holiday/weekend
+    if (attendanceStatus?.is_holiday) {
+      return attendanceStatus?.holiday_name || 'Hari Libur';
+    }
+    
+    // Cek status dinas atau cuti
+    if (attendanceStatus?.status === 'field_duty') return 'Sedang Dinas Luar';
+    if (attendanceStatus?.status === 'leave') return 'Sedang Cuti/Izin';
+    
     if (!attendanceStatus?.check_in_time) return 'Absen Masuk';
     if (!attendanceStatus?.check_out_time) return 'Absen Keluar';
     return 'Absensi Selesai';
   };
 
   const isButtonDisabled = () => {
+    // Nonaktifkan tombol jika hari libur/weekend
+    if (attendanceStatus?.is_holiday) {
+      return true;
+    }
+    
+    // Nonaktifkan tombol jika sedang dinas atau cuti
+    if (attendanceStatus?.status === 'field_duty' || attendanceStatus?.status === 'leave') {
+      return true;
+    }
+    
     return (
       !hasLocationPermission ||
       !location ||
@@ -168,18 +196,71 @@ const AbsenScreen: React.FC<AbsenScreenProps> = ({navigation}) => {
         {attendanceStatus && (
           <View style={styles.statusCard}>
             <Text style={styles.statusTitle}>Status Absensi Hari Ini</Text>
-            <View style={styles.statusRow}>
-              <Text style={styles.statusLabel}>Masuk:</Text>
-              <Text style={styles.statusValue}>
-                {attendanceStatus.check_in_time || '-'}
-              </Text>
-            </View>
-            <View style={styles.statusRow}>
-              <Text style={styles.statusLabel}>Keluar:</Text>
-              <Text style={styles.statusValue}>
-                {attendanceStatus.check_out_time || '-'}
-              </Text>
-            </View>
+            
+            {/* Status Holiday/Weekend */}
+            {attendanceStatus.is_holiday && (
+              <View style={[styles.specialStatusBanner, styles.holidayBanner]}>
+                <View style={styles.specialStatusHeader}>
+                  <MaterialIcons 
+                    name="event-busy" 
+                    size={24} 
+                    color={theme.colors.error} 
+                  />
+                  <Text style={[styles.specialStatusText, {color: theme.colors.error}]}>
+                    {attendanceStatus.holiday_name || 'Hari Libur'}
+                  </Text>
+                </View>
+                <Text style={styles.specialStatusDescription}>
+                  Absensi tidak tersedia pada hari libur
+                </Text>
+              </View>
+            )}
+            
+            {/* Status Dinas atau Cuti */}
+            {!attendanceStatus.is_holiday && (attendanceStatus.status === 'field_duty' || attendanceStatus.status === 'leave') && (
+              <View style={[
+                styles.specialStatusBanner,
+                attendanceStatus.status === 'field_duty' 
+                  ? styles.fieldDutyBanner 
+                  : styles.leaveBanner
+              ]}>
+                <View style={styles.specialStatusHeader}>
+                  <MaterialIcons 
+                    name={attendanceStatus.status === 'field_duty' ? 'business-center' : 'event-note'} 
+                    size={24} 
+                    color={theme.colors.onSurface} 
+                  />
+                  <Text style={styles.specialStatusText}>
+                    {attendanceStatus.status === 'field_duty' 
+                      ? 'Sedang Dinas Luar' 
+                      : 'Sedang Cuti/Izin'}
+                  </Text>
+                </View>
+                {attendanceStatus.description && (
+                  <Text style={styles.specialStatusDescription}>
+                    {attendanceStatus.description}
+                  </Text>
+                )}
+              </View>
+            )}
+            
+            {/* Status Absensi Normal */}
+            {!attendanceStatus.is_holiday && attendanceStatus.status !== 'field_duty' && attendanceStatus.status !== 'leave' && (
+              <>
+                <View style={styles.statusRow}>
+                  <Text style={styles.statusLabel}>Masuk:</Text>
+                  <Text style={styles.statusValue}>
+                    {attendanceStatus.check_in_time || '-'}
+                  </Text>
+                </View>
+                <View style={styles.statusRow}>
+                  <Text style={styles.statusLabel}>Keluar:</Text>
+                  <Text style={styles.statusValue}>
+                    {attendanceStatus.check_out_time || '-'}
+                  </Text>
+                </View>
+              </>
+            )}
           </View>
         )}
         
@@ -187,10 +268,13 @@ const AbsenScreen: React.FC<AbsenScreenProps> = ({navigation}) => {
           <Button
             title={getButtonTitle()}
             onPress={handleAbsen}
-            variant="secondary"
+            variant="primary"
             disabled={isButtonDisabled()}
           />
         </View>
+
+        {/* Developer Footer */}
+        <DeveloperFooter showCopyright={false} />
       </ScrollView>
 
       {alertConfig && (
@@ -205,6 +289,8 @@ const AbsenScreen: React.FC<AbsenScreenProps> = ({navigation}) => {
           cancelText={alertConfig.cancelText}
         />
       )}
+
+      <LoadingOverlay visible={isTransitioning || loading} />
     </Container>
   );
 };
@@ -243,6 +329,37 @@ const styles = StyleSheet.create({
     ...theme.typography.bodyMedium,
     color: theme.colors.onSurface,
     fontWeight: '600',
+  },
+  specialStatusBanner: {
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+  },
+  fieldDutyBanner: {
+    backgroundColor: theme.colors.secondaryContainer,
+  },
+  leaveBanner: {
+    backgroundColor: theme.colors.primaryFixed,
+  },
+  holidayBanner: {
+    backgroundColor: theme.colors.errorContainer,
+  },
+  specialStatusHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.xs,
+  },
+  specialStatusText: {
+    ...theme.typography.titleMedium,
+    color: theme.colors.onSurface,
+    fontWeight: '700',
+  },
+  specialStatusDescription: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.onSurfaceVariant,
+    textAlign: 'center',
   },
   buttonContainer: {
     paddingHorizontal: theme.spacing.md,

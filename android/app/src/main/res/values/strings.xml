@@ -1,3 +1,5 @@
 <resources>
-    <string name="app_name">SIWALI</string>
+    <string name="app_name">Absensi Digital</string>
+    <string name="default_notification_channel_id">siwali_notifications</string>
+    <string name="default_notification_channel_name">SIWALI Notifications</string>
 </resources>

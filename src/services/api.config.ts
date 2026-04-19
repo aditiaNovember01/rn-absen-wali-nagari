@@ -1,5 +1,5 @@
 export const API_CONFIG = {
-  BASE_URL: 'https://foothold-dentist-creole.ngrok-free.dev/api',
+  BASE_URL: 'https://wali-nagari.bbbs.web.id/api',
   TIMEOUT: 30000,
 };
 

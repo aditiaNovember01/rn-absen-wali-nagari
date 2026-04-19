@@ -37,7 +37,6 @@ export const leaveService = {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
-          'ngrok-skip-browser-warning': 'true',
         },
         body: formData,
       });
@@ -62,7 +61,6 @@ export const leaveService = {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
         },
       });
 
